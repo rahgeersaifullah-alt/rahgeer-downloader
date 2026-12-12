@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="info_download">ڈاؤن لوڈ</string>
+    <string name="open_official">آفیشل ایپ میں کھولیں</string>
+    <string name="note_youtube">یوٹیوب تھرڈ پارٹی ایپس کو ڈاؤن لوڈ کی اجازت نہیں دیتا۔ آف لائن دیکھنے کے لیے آفیشل یوٹیوب ایپ کا ڈاؤن لوڈ آپشن (یوٹیوب پریمیم) استعمال کریں۔</string>
+    <string name="note_tiktok">ٹک ٹاک میں سیو صرف اسی وقت ممکن ہے جب بنانے والے نے اجازت دی ہو۔ ویڈیو ٹک ٹاک میں کھولیں، شیئر دبائیں اور سیو ویڈیو چنیں۔</string>
+    <string name="note_meta">فیس بک اور انسٹاگرام عوامی ڈاؤن لوڈ کی سہولت نہیں دیتے۔ آفیشل ایپ کا سیو آپشن استعمال کریں، یا بنانے والے سے اصل فائل مانگیں۔</string>
+    <string name="note_xpin">اس پلیٹ فارم کی عوامی ڈاؤن لوڈ سہولت موجود نہیں۔ آفیشل ایپ کا سیو آپشن استعمال کریں، یا ایسی براہ راست میڈیا فائل کا لنک پیسٹ کریں جس کی آپ کو اجازت ہو۔</string>
+    <string name="note_nomedia">اس لنک پر ڈاؤن لوڈ کے قابل میڈیا فائل نہیں ملی۔ ویڈیو، آڈیو یا تصویر کی براہ راست https فائل کا لنک پیسٹ کریں۔</string>
+    <string name="note_page_video">اس صفحے کے عوامی میٹا ڈیٹا میں دی گئی ویڈیو فائل۔</string>
+    <string name="err_server">سرور نے لنک سے انکار کر دیا (ایرر %1$s)۔</string>
+    <string name="err_space">اس فائل کے لیے اسٹوریج میں کافی جگہ نہیں ہے۔</string>
+    <string name="err_dl_failed">ڈاؤن لوڈ ناکام ہو گیا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔</string>
+    <string name="done_fmt">محفوظ ہو گیا: %1$s</string>
+    <string name="waiting">نیٹ ورک کا انتظار…</string>
+    <string name="eta_left">%1$s باقی</string>
+</resources>
