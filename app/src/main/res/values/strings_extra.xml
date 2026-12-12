@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="info_download">Download</string>
+    <string name="open_official">Open in official app</string>
+    <string name="note_youtube">YouTube does not allow downloads through third-party apps. For offline viewing use the Download option inside the official YouTube app (YouTube Premium).</string>
+    <string name="note_tiktok">TikTok allows saving only when the creator has enabled it. Open the video in TikTok, tap Share, then Save video.</string>
+    <string name="note_meta">Facebook and Instagram do not provide public download access. Use the Save option inside the official app, or ask the creator for the original file.</string>
+    <string name="note_xpin">This platform does not provide a public download API. Use the official app save option, or paste a direct media file link you are authorized to download.</string>
+    <string name="note_nomedia">No downloadable media file was found at this link. Paste a direct https link to a video, audio or image file.</string>
+    <string name="note_page_video">Video file provided by this page in its public metadata.</string>
+    <string name="err_server">The server refused the link (error %1$s).</string>
+    <string name="err_space">Not enough free storage for this file.</string>
+    <string name="err_dl_failed">Download failed. Check your connection and try again.</string>
+    <string name="done_fmt">Saved: %1$s</string>
+    <string name="waiting">Waiting for network…</string>
+    <string name="eta_left">%1$s left</string>
+</resources>
