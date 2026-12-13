@@ -40,7 +40,7 @@ data class MediaMeta(val mime: String, val size: Long, val name: String)
 class HttpErr(val code: Int) : IOException("HTTP $code")
 
 const val UA =
-    "Mozilla/5.0 (Linux; Android 13) RAHGEERDownloader/1.0"
+    "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36 RAHGEERDownloader/1.0"
 
 fun platformOf(url: String): String? {
     val h = Uri.parse(url).host?.lowercase() ?: return null
@@ -73,10 +73,8 @@ fun fmtDur(ms: Long): String {
     val m = (s % 3600) / 60
     val sec = s % 60
 
-    return if (h > 0)
-        "%d:%02d:%02d".format(h, m, sec)
-    else
-        "%d:%02d".format(m, sec)
+    return if (h > 0) "%d:%02d:%02d".format(h, m, sec)
+    else "%d:%02d".format(m, sec)
 }
 
 fun connect(url: String, method: String = "GET"): HttpURLConnection {
@@ -88,17 +86,15 @@ fun connect(url: String, method: String = "GET"): HttpURLConnection {
     c.instanceFollowRedirects = true
     c.setRequestProperty("User-Agent", UA)
     c.setRequestProperty("Accept", "*/*")
+    c.setRequestProperty("Referer", "https://www.tiktok.com/")
 
     return c
 }
 
 private fun ctype(c: HttpURLConnection): String =
-    (c.contentType ?: "")
-        .substringBefore(";")
-        .trim()
-        .lowercase()
+    (c.contentType ?: "").substringBefore(";").trim().lowercase()
 
-private fun httpText(url: String, max: Int = 500_000): String? {
+private fun httpText(url: String, max: Int = 2_000_000): String? {
     val c = connect(url)
 
     return try {
@@ -113,7 +109,6 @@ private fun httpText(url: String, max: Int = 500_000): String? {
                 while (total < max) {
                     val n = s.read(buf)
                     if (n < 0) break
-
                     out.write(buf, 0, n)
                     total += n
                 }
@@ -132,11 +127,9 @@ private fun fetchBitmap(url: String): Bitmap? {
     return try {
         if (c.responseCode != 200 ||
             !ctype(c).startsWith("image/")
-        ) {
-            null
-        } else {
+        ) null
+        else {
             val b = c.inputStream.use { it.readBytes() }
-
             if (b.size > 10_000_000) null
             else decodeSampled(b, 512)
         }
@@ -172,8 +165,8 @@ fun probeMedia(url: String): MediaMeta? {
             code = c.responseCode
             mime = ctype(c)
 
-            val cr = c.getHeaderField("Content-Range")
-            len = cr?.substringAfter('/')?.toLongOrNull()
+            val range = c.getHeaderField("Content-Range")
+            len = range?.substringAfter('/')?.toLongOrNull()
                 ?: c.contentLengthLong
         } finally {
             c.disconnect()
@@ -200,47 +193,149 @@ fun probeMedia(url: String): MediaMeta? {
 
     var name = Uri.parse(url).lastPathSegment ?: "media"
 
-    name = URLDecoder.decode(name, "UTF-8")
-        .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+    name = runCatching {
+        URLDecoder.decode(name, "UTF-8")
+    }.getOrDefault(name)
+
+    name = name.replace(
+        Regex("[\\\\/:*?\"<>|]"), "_"
+    )
 
     if (!name.contains('.')) {
-        val e = MimeTypeMap.getSingleton()
+        val extension = MimeTypeMap.getSingleton()
             .getExtensionFromMimeType(mime) ?: "bin"
-
-        name = "$name.$e"
+        name = "$name.$extension"
     }
 
     return MediaMeta(mime, len, name)
 }
 
-private fun decodeHtml(value: String): String {
-    return value
+// ---------- TikTok public video resolver ----------
+
+private fun decodeTikTokValue(value: String): String {
+    var result = value
+
+    result = result
+        .replace("\\/", "/")
+        .replace("\\u002F", "/")
+        .replace("\\u002f", "/")
+        .replace("\\u0026", "&")
+        .replace("\\u0026amp;", "&")
+        .replace("\\u003D", "=")
+        .replace("\\u003d", "=")
+        .replace("\\u003F", "?")
+        .replace("\\u003f", "?")
+        .replace("\\u0025", "%")
+        .replace("\\u003A", ":")
+        .replace("\\u003a", ":")
         .replace("&amp;", "&")
         .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&apos;", "'")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("\\/", "/")
+        .replace("&#38;", "&")
+
+    return result
 }
 
-private fun absoluteUrl(base: String, value: String?): String? {
-    if (value.isNullOrBlank()) return null
+private fun extractTikTokVideoUrls(html: String): List<String> {
 
-    val clean = decodeHtml(value.trim())
-        .replace("\\u0026", "&")
+    val patterns = listOf(
+        Regex(
+            """["']playAddr["']\s*:\s*["']((?:\\.|[^"'])+)["']"""
+        ),
+        Regex(
+            """["']downloadAddr["']\s*:\s*["']((?:\\.|[^"'])+)["']"""
+        ),
+        Regex(
+            """["']play_addr["']\s*:\s*["']((?:\\.|[^"'])+)["']"""
+        )
+    )
 
-    if (clean.startsWith("data:") ||
-        clean.startsWith("blob:") ||
-        clean.startsWith("javascript:")
-    ) return null
+    val results = mutableListOf<String>()
 
-    return try {
-        URL(URL(base), clean).toString()
-    } catch (_: Exception) {
-        null
+    for (pattern in patterns) {
+        pattern.findAll(html).forEach { match ->
+
+            val raw = match.groupValues[1]
+
+            val decoded = runCatching {
+                JSONObject("""{"value":"$raw"}""")
+                    .optString("value")
+            }.getOrElse {
+                decodeTikTokValue(raw)
+            }
+
+            val clean = decodeTikTokValue(decoded)
+
+            if (clean.startsWith("https://") &&
+                (clean.contains("tiktokcdn") ||
+                 clean.contains("byteoversea") ||
+                 clean.contains("ibytedtos"))
+            ) {
+                results.add(clean)
+            }
+        }
     }
+
+    return results.distinct()
 }
+
+private fun resolveTikTok(url: String): LinkInfo {
+
+    val fallback = LinkInfo(
+        url = url,
+        platform = "TikTok",
+        noteRes = R.string.note_tiktok,
+        openUrl = url
+    )
+
+    val html = try {
+        httpText(url) ?: return fallback
+    } catch (_: Exception) {
+        return fallback
+    }
+
+    val title = metaValue(html, "og:title")
+    val image = metaValue(html, "og:image")
+
+    val thumbnail = image?.let {
+        runCatching {
+            fetchBitmap(it)
+        }.getOrNull()
+    }
+
+    val candidates = extractTikTokVideoUrls(html)
+
+    for (videoUrl in candidates) {
+
+        val media = try {
+            probeMedia(videoUrl)
+        } catch (_: Exception) {
+            null
+        }
+
+        if (media != null && media.mime.startsWith("video/")) {
+
+            return LinkInfo(
+                url = url,
+                platform = "TikTok",
+                title = title ?: media.name,
+                thumb = thumbnail,
+                mime = media.mime,
+                size = media.size,
+                mediaUrl = videoUrl,
+                fileName = media.name,
+                noteRes = R.string.note_tiktok,
+                openUrl = url
+            )
+        }
+    }
+
+    return fallback.copy(
+        title = title,
+        thumb = thumbnail
+    )
+}
+
+// ---------- Page metadata ----------
 
 private fun metaValue(html: String, key: String): String? {
     val escaped = Regex.escape(key)
@@ -256,106 +351,72 @@ private fun metaValue(html: String, key: String): String? {
         )
     )
 
-    return patterns.firstNotNullOfOrNull { pattern ->
-        pattern.find(html)?.groupValues?.get(1)
-    }?.let { decodeHtml(it) }
+    return patterns.firstNotNullOfOrNull {
+        it.find(html)?.groupValues?.get(1)
+    }?.replace("&amp;", "&")
 }
 
-private fun extractVideoCandidate(html: String): String? {
+private fun absoluteUrl(base: String, value: String?): String? {
+    if (value.isNullOrBlank()) return null
 
-    val candidates = listOf(
-        Regex(
-            """<meta[^>]+(?:property|name)=["']og:video(?::secure_url|:url)?["'][^>]*content=["']([^"']+)["']""",
-            RegexOption.IGNORE_CASE
-        ),
-        Regex(
-            """<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']og:video(?::secure_url|:url)?["']""",
-            RegexOption.IGNORE_CASE
-        ),
-        Regex(
-            """<video[^>]+src=["']([^"']+)["']""",
-            RegexOption.IGNORE_CASE
-        ),
-        Regex(
-            """<source[^>]+src=["']([^"']+)["']""",
-            RegexOption.IGNORE_CASE
-        )
-    )
-
-    for (pattern in candidates) {
-        val match = pattern.find(html)
-        val value = match?.groupValues?.getOrNull(1)
-
-        if (!value.isNullOrBlank()) {
-            return value
-        }
+    return try {
+        URL(URL(base), value).toString()
+    } catch (_: Exception) {
+        null
     }
-
-    return null
 }
 
-private fun genericInfo(
-    url: String,
-    platform: String? = null
-): LinkInfo {
+private fun genericInfo(url: String): LinkInfo {
 
     val html = httpText(url)
-        ?: return LinkInfo(
-            url,
-            platform = platform,
-            noteRes = if (platform != null)
-                noteResFor(platform)
-            else R.string.note_nomedia
-        )
+        ?: return LinkInfo(url, noteRes = R.string.note_nomedia)
 
     val title = metaValue(html, "og:title")
-        ?: metaValue(html, "twitter:title")
+    val video = metaValue(html, "og:video:secure_url")
+        ?: metaValue(html, "og:video:url")
+        ?: metaValue(html, "og:video")
 
     val image = metaValue(html, "og:image")
-        ?: metaValue(html, "twitter:image")
 
-    val thumb = absoluteUrl(url, image)
-        ?.let { runCatching { fetchBitmap(it) }.getOrNull() }
+    val thumbnail = absoluteUrl(url, image)?.let {
+        runCatching { fetchBitmap(it) }.getOrNull()
+    }
 
-    val candidate = extractVideoCandidate(html)
-    val videoUrl = absoluteUrl(url, candidate)
+    val mediaUrl = absoluteUrl(url, video)
 
-    if (videoUrl != null) {
-        val media = runCatching {
-            probeMedia(videoUrl)
+    if (mediaUrl != null) {
+        val meta = runCatching {
+            probeMedia(mediaUrl)
         }.getOrNull()
 
-        if (media != null && media.mime.startsWith("video/")) {
+        if (meta != null && meta.mime.startsWith("video/")) {
             return LinkInfo(
                 url = url,
-                platform = platform,
-                title = title ?: media.name,
-                thumb = thumb,
-                mime = media.mime,
-                size = media.size,
-                mediaUrl = videoUrl,
-                fileName = media.name,
-                noteRes = if (platform != null)
-                    noteResFor(platform)
-                else R.string.note_page_video
+                title = title ?: meta.name,
+                thumb = thumbnail,
+                mime = meta.mime,
+                size = meta.size,
+                mediaUrl = mediaUrl,
+                fileName = meta.name,
+                noteRes = R.string.note_page_video
             )
         }
     }
 
     return LinkInfo(
         url = url,
-        platform = platform,
         title = title,
-        thumb = thumb,
-        noteRes = if (platform != null)
-            noteResFor(platform)
-        else R.string.note_nomedia,
+        thumb = thumbnail,
+        noteRes = R.string.note_nomedia,
         openUrl = url
     )
 }
 
-private fun socialInfo(url: String, p: String): LinkInfo {
-    val ep = when (p) {
+// ---------- Social platform information ----------
+
+private fun socialInfo(url: String, platform: String): LinkInfo {
+
+    val endpoint = when (platform) {
         "YouTube" ->
             "https://www.youtube.com/oembed?format=json&url="
 
@@ -373,64 +434,67 @@ private fun socialInfo(url: String, p: String): LinkInfo {
 
     var title: String? = null
     var author: String? = null
-    var thumb: Bitmap? = null
+    var thumbnail: Bitmap? = null
 
-    if (ep != null) {
+    if (endpoint != null) {
         runCatching {
             val json = JSONObject(
                 httpText(
-                    ep + URLEncoder.encode(url, "UTF-8")
+                    endpoint + URLEncoder.encode(url, "UTF-8")
                 ) ?: "{}"
             )
 
-            title = json.optString("title")
-                .ifBlank { null }
+            title = json.optString("title").ifBlank { null }
+            author = json.optString("author_name").ifBlank { null }
 
-            author = json.optString("author_name")
-                .ifBlank { null }
+            val image = json.optString("thumbnail_url")
 
-            val t = json.optString("thumbnail_url")
-
-            if (t.startsWith("https://")) {
-                thumb = fetchBitmap(t)
+            if (image.startsWith("https://")) {
+                thumbnail = fetchBitmap(image)
             }
         }
     }
 
     return LinkInfo(
         url = url,
-        platform = p,
+        platform = platform,
         title = title,
         author = author,
-        thumb = thumb,
-        noteRes = noteResFor(p),
+        thumb = thumbnail,
+        noteRes = noteResFor(platform),
         openUrl = url
     )
 }
 
+// ---------- Direct media information ----------
+
 suspend fun directInfo(
     url: String,
-    m: MediaMeta
+    meta: MediaMeta
 ): LinkInfo {
 
-    var thumb: Bitmap? = null
+    var thumbnail: Bitmap? = null
     var duration = 0L
 
-    if (m.mime.startsWith("image/")) {
-        thumb = runCatching {
+    if (meta.mime.startsWith("image/")) {
+        thumbnail = runCatching {
             fetchBitmap(url)
         }.getOrNull()
 
-    } else if (m.mime.startsWith("video/")) {
+    } else if (meta.mime.startsWith("video/")) {
 
         val task = CoroutineScope(Dispatchers.IO).async {
+
             runCatching {
                 val retriever = MediaMetadataRetriever()
 
                 try {
                     retriever.setDataSource(
                         url,
-                        HashMap<String, String>()
+                        hashMapOf(
+                            "User-Agent" to UA,
+                            "Referer" to "https://www.tiktok.com/"
+                        )
                     )
 
                     val dur = retriever.extractMetadata(
@@ -443,6 +507,7 @@ suspend fun directInfo(
                     )
 
                     Pair(dur, frame)
+
                 } finally {
                     retriever.release()
                 }
@@ -455,30 +520,44 @@ suspend fun directInfo(
 
         if (result != null) {
             duration = result.first
-            thumb = result.second
+            thumbnail = result.second
         }
     }
 
     return LinkInfo(
         url = url,
-        title = m.name,
-        thumb = thumb,
+        title = meta.name,
+        thumb = thumbnail,
         durationMs = duration,
-        mime = m.mime,
-        size = m.size,
+        mime = meta.mime,
+        size = meta.size,
         mediaUrl = url,
-        fileName = m.name
+        fileName = meta.name
     )
 }
+
+// ---------- Main resolver ----------
 
 suspend fun buildInfo(url: String): LinkInfo {
 
     val platform = platformOf(url)
 
-    // Direct downloadable media link
-    val direct = runCatching {
-        probeMedia(url)
-    }.getOrNull()
+    // TikTok must be resolved before the generic social fallback.
+    if (platform == "TikTok") {
+        return withTimeoutOrNull(25000) {
+            withContext(Dispatchers.IO) {
+                resolveTikTok(url)
+            }
+        } ?: LinkInfo(
+            url = url,
+            platform = "TikTok",
+            noteRes = R.string.note_tiktok,
+            openUrl = url
+        )
+    }
+
+    // Direct video, audio and image URLs.
+    val direct = probeMedia(url)
 
     if (direct != null) {
         return directInfo(url, direct).copy(
@@ -486,26 +565,11 @@ suspend fun buildInfo(url: String): LinkInfo {
         )
     }
 
-    // Public webpage video metadata
-    val page = genericInfo(url, platform)
-
-    // A publicly accessible direct video URL was found
-    if (page.mediaUrl != null) {
-        return page
+    // Public page video metadata.
+    if (platform == null) {
+        return genericInfo(url)
     }
 
-    // Social platform information / preview
-    if (platform != null) {
-        val social = socialInfo(url, platform)
-
-        return social.copy(
-            title = page.title ?: social.title,
-            thumb = page.thumb ?: social.thumb,
-            mediaUrl = null,
-            noteRes = noteResFor(platform),
-            openUrl = url
-        )
-    }
-
-    return page
+    // Other social platforms.
+    return socialInfo(url, platform)
 }
