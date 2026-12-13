@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_title">Update available</string>
+    <string name="upd_versions">Installed: %1$s (build %2$d)\nNew: build %3$d</string>
+    <string name="upd_now">Update now</string>
+    <string name="upd_later">Later</string>
+    <string name="upd_downloading">Downloading update…</string>
+    <string name="upd_install">Install update</string>
+    <string name="upd_installing">Update downloaded. Android will ask you to confirm the installation. When it finishes, tap Open, or tap the notification, to start the app.</string>
+    <string name="upd_perm">To install updates, allow RAHGEER DOWNLOADER to install apps in Android Settings, then come back. The update will continue automatically.</string>
+    <string name="upd_perm_btn">Open Settings</string>
+    <string name="upd_err_download">Update download failed: %1$s</string>
+    <string name="upd_err_corrupt">The downloaded update is not valid and was discarded.</string>
+    <string name="upd_err_signature">This update is signed with a different key, so Android will not install it over this app. Uninstall the app once and install the latest version from the download page. After that, updates work inside the app.</string>
+    <string name="upd_err_network">Could not check for updates. Check your connection.</string>
+    <string name="upd_page">Open download page</string>
+    <string name="upd_version">Version %1$s (build %2$d)</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="upd_checking">Checking for updates…</string>
+    <string name="upd_uptodate">You have the latest version.</string>
+    <string name="upd_available_short">Update available</string>
+    <string name="upd_done_title">RAHGEER DOWNLOADER updated</string>
+    <string name="upd_done_text">Tap to open the app.</string>
+</resources>
