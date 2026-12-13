@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pause">روکیں</string>
+    <string name="resume">جاری رکھیں</string>
+    <string name="queued">قطار میں انتظار…</string>
+    <string name="err_corrupt">ڈاؤن لوڈ شدہ فائل نامکمل تھی اور ہٹا دی گئی۔</string>
+    <string name="saved_in">محفوظ جگہ: %1$s</string>
+    <string name="browser">ان ایپ براؤزر</string>
+    <string name="browser_hint">تلاش کریں یا ایڈریس لکھیں</string>
+    <string name="link_copied">لنک کاپی ہو گیا</string>
+    <string name="copy_link">لنک کاپی کریں</string>
+    <string name="share_link">لنک شیئر کریں</string>
+    <string name="history_title">براؤزر ہسٹری</string>
+    <string name="found_title">ڈاؤن لوڈ کے قابل میڈیا ملا</string>
+    <string name="browser_none">اس صفحے پر ڈاؤن لوڈ کے قابل میڈیا فائل نہیں ملی۔ محفوظ یا اسٹریمنگ پلیئر ڈاؤن لوڈ نہیں ہو سکتے۔</string>
+    <string name="browser_platform_note">اس پلیٹ فارم پر ڈاؤن لوڈ کی سہولت نہیں دی جاتی۔ اس کا آفیشل سیو یا آف لائن آپشن استعمال کریں۔</string>
+    <string name="notif_done">ڈاؤن لوڈ مکمل</string>
+    <string name="notif_failed">ڈاؤن لوڈ ناکام</string>
+    <string name="notif_paused">رکا ہوا</string>
+    <string name="ch_progress">ڈاؤن لوڈز</string>
+    <string name="ch_done">مکمل ڈاؤن لوڈز</string>
+    <string name="ch_service">ڈاؤن لوڈ سروس</string>
+    <string name="service_text">%1$d ڈاؤن لوڈ جاری</string>
+</resources>
