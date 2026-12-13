@@ -53,6 +53,8 @@ class MainActivity : AppCompatActivity() {
             Intent.ACTION_VIEW -> it.dataString
             else -> null
         } ?: return
+        AppLog.d("Received intent action=${it.action} text=$raw")
+        AppLog.d("Extracted URL from intent: ${extractUrl(raw)}")
         vm.openShared(raw)
     }
 
@@ -142,6 +144,7 @@ fun RahgeerApp(vm: MainVM, onFullscreen: (Boolean) -> Unit) {
                                 "image" -> ImageSaverScreen(vm, back)
                                 "audio" -> AudioExtractorScreen(vm, back)
                                 "browser" -> BrowserScreen(vm, back)
+                                "diag" -> DiagScreen(back)
                                 "files" -> FilesScreen(vm, back) { playUri = it; sub = null; tab = 2 }
                                 "about" -> InfoScreen(R.string.about, R.string.about_text, back)
                                 "privacy" -> InfoScreen(R.string.privacy, R.string.privacy_text, back)
@@ -153,10 +156,17 @@ fun RahgeerApp(vm: MainVM, onFullscreen: (Boolean) -> Unit) {
                                 }
                             }
                             if (sub == null && tab == 0) {
-                                IconButton(
-                                    onClick = { sub = "browser" },
-                                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
-                                ) { Icon(Icons.Rounded.Public, stringResource(R.string.browser)) }
+                                Row(
+                                    Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(onClick = { sub = "browser" }) {
+                                        Icon(Icons.Rounded.Public, stringResource(R.string.browser))
+                                    }
+                                    IconButton(onClick = { sub = "diag" }) {
+                                        Icon(Icons.Rounded.BugReport, "Diagnostics")
+                                    }
+                                }
                             }
                         }
                     }
