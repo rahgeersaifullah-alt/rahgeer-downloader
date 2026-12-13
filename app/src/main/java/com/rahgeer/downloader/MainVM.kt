@@ -20,6 +20,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     val busy = MutableStateFlow(false)
     val info = MutableStateFlow<LinkInfo?>(null)
     val sharedUrl = MutableStateFlow<String?>(null)
+    val inputUrl = MutableStateFlow("")
 
     init {
         DownloadEngine.init(app)
@@ -28,21 +29,25 @@ class MainVM(app: Application) : AndroidViewModel(app) {
 
     fun speedText(i: DownloadItem): String = DownloadEngine.speeds[i.id]?.let { " • $it" } ?: ""
 
-    /** Called when another app shares a link to RAHGEER DOWNLOADER. */
-    fun openShared(url: String) {
-        sharedUrl.value = url
-        analyze(url)
+    /** Called when another app shares a link (Share sheet) or opens one: fills the field and checks it. */
+    fun openShared(text: String) {
+        inputUrl.value = text
+        sharedUrl.value = text
+        analyze(text)
     }
 
+    /** Takes any pasted or shared text, extracts the real link, then checks it. */
     fun analyze(raw: String) {
-        if (!raw.startsWith("https://")) {
-            msg.value = Msg(if (raw.startsWith("http://")) R.string.err_https else R.string.err_invalid)
+        val url = extractUrl(raw)
+        if (url == null) {
+            msg.value = Msg(if (raw.isBlank()) R.string.err_empty else R.string.err_notlink)
             return
         }
+        inputUrl.value = url
         viewModelScope.launch {
             busy.value = true
             info.value = null
-            val r = withContext(Dispatchers.IO) { runCatching { buildInfo(raw) } }
+            val r = withContext(Dispatchers.IO) { runCatching { buildInfo(url) } }
             busy.value = false
             val v = r.getOrNull()
             if (v != null) info.value = v
@@ -63,7 +68,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     /** Direct-link download (used by the in-app browser). */
     fun startDownload(url: String) {
         if (!url.startsWith("https://")) {
-            msg.value = Msg(if (url.startsWith("http://")) R.string.err_https else R.string.err_invalid)
+            msg.value = Msg(if (url.startsWith("http://")) R.string.err_https else R.string.err_notlink)
             return
         }
         viewModelScope.launch {
