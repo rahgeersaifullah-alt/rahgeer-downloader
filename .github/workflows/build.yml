@@ -3,6 +3,8 @@ on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,9 +17,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      - name: Restore signing key
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > app/rahgeer.jks
+            echo "Using fixed signing key"
+          else
+            echo "No signing secret found: default debug key will be used"
+          fi
       - name: Build
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug -PbuildNumber=${{ github.run_number }} --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: RAHGEER-DOWNLOADER-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Publish release for in-app updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk RAHGEER-DOWNLOADER.apk
+          gh release create "build-${{ github.run_number }}" RAHGEER-DOWNLOADER.apk \
+            --repo ${{ github.repository }} \
+            --title "RAHGEER DOWNLOADER build ${{ github.run_number }}" \
+            --notes "Automatic build ${{ github.run_number }}. Open the app to update, or install this APK." \
+            --latest
