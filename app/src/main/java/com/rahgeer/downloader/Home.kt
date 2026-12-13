@@ -3,7 +3,6 @@ package com.rahgeer.downloader
 import android.content.Intent
 import android.net.Uri
 import android.text.format.Formatter
-import android.util.Patterns
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,7 +53,7 @@ private val platformsX = listOf(
 @Composable
 fun HomeScreen2(vm: MainVM, onOpen: (String) -> Unit, onTab: (Int) -> Unit) {
     val clip = LocalClipboardManager.current
-    var url by remember { mutableStateOf("") }
+    val url by vm.inputUrl.collectAsState()
     var dlg by remember { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     val busy by vm.busy.collectAsState()
@@ -85,32 +86,32 @@ fun HomeScreen2(vm: MainVM, onOpen: (String) -> Unit, onTab: (Int) -> Unit) {
         Spacer(Modifier.height(18.dp))
 
         OutlinedTextField(
-            value = url, onValueChange = { url = it },
+            value = url, onValueChange = { vm.inputUrl.value = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.paste_hint)) },
             leadingIcon = { Icon(Icons.Rounded.Link, null) },
             trailingIcon = {
                 Row {
-                    IconButton(onClick = { clip.getText()?.text?.let { url = it.trim() } }) {
-                        Icon(Icons.Rounded.ContentPaste, stringResource(R.string.paste))
-                    }
-                    if (url.isNotEmpty()) IconButton(onClick = { url = ""; vm.info.value = null }) {
+                    IconButton(onClick = {
+                        val t = clip.getText()?.text
+                        if (t != null) {
+                            vm.inputUrl.value = t
+                            if (extractUrl(t) != null) vm.analyze(t)
+                        }
+                    }) { Icon(Icons.Rounded.ContentPaste, stringResource(R.string.paste)) }
+                    if (url.isNotEmpty()) IconButton(onClick = { vm.inputUrl.value = ""; vm.info.value = null }) {
                         Icon(Icons.Rounded.Close, stringResource(R.string.clear))
                     }
                 }
             },
             singleLine = true,
             shape = RoundedCornerShape(18.dp),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { vm.analyze(url) })
         )
         Spacer(Modifier.height(14.dp))
         GradientButton(stringResource(R.string.download_now), Icons.Rounded.Download, loading = busy) {
-            val u = url.trim()
-            if (!u.startsWith("http") || !Patterns.WEB_URL.matcher(u).matches()) {
-                vm.msg.value = Msg(R.string.err_invalid)
-            } else {
-                vm.analyze(u)
-            }
+            vm.analyze(url)
         }
 
         info?.let {
