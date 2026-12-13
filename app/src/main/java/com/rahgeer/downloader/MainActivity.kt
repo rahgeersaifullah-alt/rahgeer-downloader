@@ -1,14 +1,12 @@
 package com.rahgeer.downloader
 
-import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -37,10 +35,6 @@ class MainActivity : AppCompatActivity() {
         )
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-                .launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
         setContent { RahgeerApp(vm) { fs -> setFullscreen(fs) } }
         if (savedInstanceState == null) handleIntent(intent)
     }
@@ -51,7 +45,7 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
-    /** Receives links shared from other apps (Share sheet) or opened as media links. */
+    /** Receives links shared from other apps (Share sheet) or opened as links. */
     private fun handleIntent(i: Intent?) {
         val it = i ?: return
         val raw = when (it.action) {
@@ -59,8 +53,7 @@ class MainActivity : AppCompatActivity() {
             Intent.ACTION_VIEW -> it.dataString
             else -> null
         } ?: return
-        val link = Regex("https?://\\S+").find(raw)?.value ?: return
-        vm.openShared(link)
+        vm.openShared(raw)
     }
 
     private fun setFullscreen(fs: Boolean) {
@@ -77,6 +70,9 @@ class MainActivity : AppCompatActivity() {
 fun RahgeerApp(vm: MainVM, onFullscreen: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     val dark = Prefs.isDark(ctx)
+    var permDone by remember {
+        mutableStateOf(ctx.getSharedPreferences("rahgeer", Context.MODE_PRIVATE).getBoolean("perm_done", false))
+    }
     var tab by remember { mutableIntStateOf(0) }
     var sub by remember { mutableStateOf<String?>(null) }
     var fs by remember { mutableStateOf(false) }
@@ -104,56 +100,64 @@ fun RahgeerApp(vm: MainVM, onFullscreen: (Boolean) -> Unit) {
     RahgeerTheme(dark) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             AppBackground(dark) {
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    snackbarHost = { SnackbarHost(snack) },
-                    bottomBar = {
-                        if (!fs) NavigationBar(
-                            containerColor = if (dark) NavyLight.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.95f)
-                        ) {
-                            val tabs = listOf(
-                                Triple(R.string.home, Icons.Rounded.Home, 0),
-                                Triple(R.string.downloads, Icons.Rounded.Download, 1),
-                                Triple(R.string.player, Icons.Rounded.PlayCircle, 2),
-                                Triple(R.string.settings, Icons.Rounded.Settings, 3)
-                            )
-                            tabs.forEach { (label, icon, idx) ->
-                                NavigationBarItem(
-                                    selected = tab == idx && sub == null,
-                                    onClick = { tab = idx; sub = null },
-                                    icon = { Icon(icon, null) },
-                                    label = { Text(stringResource(label), maxLines = 1, fontSize = 11.sp) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Gold, selectedTextColor = Gold,
-                                        indicatorColor = Purple.copy(alpha = 0.35f)
-                                    )
-                                )
-                            }
-                        }
+                if (!permDone) {
+                    PermissionScreen {
+                        ctx.getSharedPreferences("rahgeer", Context.MODE_PRIVATE)
+                            .edit().putBoolean("perm_done", true).apply()
+                        permDone = true
                     }
-                ) { pad ->
-                    Box(Modifier.padding(if (fs) PaddingValues(0.dp) else pad).fillMaxSize()) {
-                        val back = { sub = null }
-                        when (sub) {
-                            "status" -> StatusSaverScreen(vm, back)
-                            "image" -> ImageSaverScreen(vm, back)
-                            "audio" -> AudioExtractorScreen(vm, back)
-                            "browser" -> BrowserScreen(vm, back)
-                            "files" -> FilesScreen(vm, back) { playUri = it; sub = null; tab = 2 }
-                            "about" -> InfoScreen(R.string.about, R.string.about_text, back)
-                            "privacy" -> InfoScreen(R.string.privacy, R.string.privacy_text, back)
-                            else -> when (tab) {
-                                0 -> HomeScreen2(vm, onOpen = { sub = it }, onTab = { tab = it })
-                                1 -> DownloadsScreen2(vm) { playUri = it; tab = 2 }
-                                2 -> PlayerScreen(vm, playUri, fs, onPlay = { playUri = it }) { f -> fs = f; onFullscreen(f) }
-                                else -> SettingsScreen(dark, onOpen = { sub = it })
+                } else {
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        snackbarHost = { SnackbarHost(snack) },
+                        bottomBar = {
+                            if (!fs) NavigationBar(
+                                containerColor = if (dark) NavyLight.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.95f)
+                            ) {
+                                val tabs = listOf(
+                                    Triple(R.string.home, Icons.Rounded.Home, 0),
+                                    Triple(R.string.downloads, Icons.Rounded.Download, 1),
+                                    Triple(R.string.player, Icons.Rounded.PlayCircle, 2),
+                                    Triple(R.string.settings, Icons.Rounded.Settings, 3)
+                                )
+                                tabs.forEach { (label, icon, idx) ->
+                                    NavigationBarItem(
+                                        selected = tab == idx && sub == null,
+                                        onClick = { tab = idx; sub = null },
+                                        icon = { Icon(icon, null) },
+                                        label = { Text(stringResource(label), maxLines = 1, fontSize = 11.sp) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = Gold, selectedTextColor = Gold,
+                                            indicatorColor = Purple.copy(alpha = 0.35f)
+                                        )
+                                    )
+                                }
                             }
                         }
-                        if (sub == null && tab == 0) {
-                            IconButton(
-                                onClick = { sub = "browser" },
-                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
-                            ) { Icon(Icons.Rounded.Public, stringResource(R.string.browser)) }
+                    ) { pad ->
+                        Box(Modifier.padding(if (fs) PaddingValues(0.dp) else pad).fillMaxSize()) {
+                            val back = { sub = null }
+                            when (sub) {
+                                "status" -> StatusSaverScreen(vm, back)
+                                "image" -> ImageSaverScreen(vm, back)
+                                "audio" -> AudioExtractorScreen(vm, back)
+                                "browser" -> BrowserScreen(vm, back)
+                                "files" -> FilesScreen(vm, back) { playUri = it; sub = null; tab = 2 }
+                                "about" -> InfoScreen(R.string.about, R.string.about_text, back)
+                                "privacy" -> InfoScreen(R.string.privacy, R.string.privacy_text, back)
+                                else -> when (tab) {
+                                    0 -> HomeScreen2(vm, onOpen = { sub = it }, onTab = { tab = it })
+                                    1 -> DownloadsScreen2(vm) { playUri = it; tab = 2 }
+                                    2 -> PlayerScreen(vm, playUri, fs, onPlay = { playUri = it }) { f -> fs = f; onFullscreen(f) }
+                                    else -> SettingsScreen(dark, onOpen = { sub = it })
+                                }
+                            }
+                            if (sub == null && tab == 0) {
+                                IconButton(
+                                    onClick = { sub = "browser" },
+                                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+                                ) { Icon(Icons.Rounded.Public, stringResource(R.string.browser)) }
+                            }
                         }
                     }
                 }
