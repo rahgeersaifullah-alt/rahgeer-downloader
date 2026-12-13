@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -44,7 +45,6 @@ const val UA =
 
 fun platformOf(url: String): String? {
     val h = Uri.parse(url).host?.lowercase() ?: return null
-
     return when {
         h.contains("youtube") || h.contains("youtu.be") -> "YouTube"
         h.contains("facebook") || h.contains("fb.watch") -> "Facebook"
@@ -105,7 +105,6 @@ private fun httpText(url: String, max: Int = 2_000_000): String? {
                 val out = ByteArrayOutputStream()
                 val buf = ByteArray(8192)
                 var total = 0
-
                 while (total < max) {
                     val n = s.read(buf)
                     if (n < 0) break
@@ -123,7 +122,6 @@ private fun httpText(url: String, max: Int = 2_000_000): String? {
 
 private fun fetchBitmap(url: String): Bitmap? {
     val c = connect(url)
-
     return try {
         if (c.responseCode != 200 ||
             !ctype(c).startsWith("image/")
@@ -145,7 +143,6 @@ fun probeMedia(url: String): MediaMeta? {
 
     try {
         val c = connect(url, "HEAD")
-
         try {
             code = c.responseCode
             mime = ctype(c)
@@ -164,7 +161,6 @@ fun probeMedia(url: String): MediaMeta? {
         try {
             code = c.responseCode
             mime = ctype(c)
-
             val range = c.getHeaderField("Content-Range")
             len = range?.substringAfter('/')?.toLongOrNull()
                 ?: c.contentLengthLong
@@ -176,7 +172,6 @@ fun probeMedia(url: String): MediaMeta? {
     if (code !in 200..299) throw HttpErr(code)
 
     val ext = MimeTypeMap.getFileExtensionFromUrl(url).lowercase()
-
     if (mime.isEmpty() ||
         mime == "application/octet-stream" ||
         mime == "binary/octet-stream"
@@ -192,7 +187,6 @@ fun probeMedia(url: String): MediaMeta? {
     ) return null
 
     var name = Uri.parse(url).lastPathSegment ?: "media"
-
     name = runCatching {
         URLDecoder.decode(name, "UTF-8")
     }.getOrDefault(name)
@@ -214,7 +208,6 @@ fun probeMedia(url: String): MediaMeta? {
 
 private fun decodeTikTokValue(value: String): String {
     var result = value
-
     result = result
         .replace("\\/", "/")
         .replace("\\u002F", "/")
@@ -231,7 +224,6 @@ private fun decodeTikTokValue(value: String): String {
         .replace("&amp;", "&")
         .replace("&quot;", "\"")
         .replace("&#38;", "&")
-
     return result
 }
 
@@ -250,7 +242,6 @@ private fun extractTikTokVideoUrls(html: String): List<String> {
     )
 
     val results = mutableListOf<String>()
-
     for (pattern in patterns) {
         pattern.findAll(html).forEach { match ->
 
@@ -264,7 +255,6 @@ private fun extractTikTokVideoUrls(html: String): List<String> {
             }
 
             val clean = decodeTikTokValue(decoded)
-
             if (clean.startsWith("https://") &&
                 (clean.contains("tiktokcdn") ||
                  clean.contains("byteoversea") ||
@@ -286,7 +276,6 @@ private fun resolveTikTok(url: String): LinkInfo {
         noteRes = R.string.note_tiktok,
         openUrl = url
     )
-
     val html = try {
         httpText(url) ?: return fallback
     } catch (_: Exception) {
@@ -305,7 +294,6 @@ private fun resolveTikTok(url: String): LinkInfo {
     val candidates = extractTikTokVideoUrls(html)
 
     for (videoUrl in candidates) {
-
         val media = try {
             probeMedia(videoUrl)
         } catch (_: Exception) {
@@ -313,7 +301,6 @@ private fun resolveTikTok(url: String): LinkInfo {
         }
 
         if (media != null && media.mime.startsWith("video/")) {
-
             return LinkInfo(
                 url = url,
                 platform = "TikTok",
@@ -350,7 +337,6 @@ private fun metaValue(html: String, key: String): String? {
             RegexOption.IGNORE_CASE
         )
     )
-
     return patterns.firstNotNullOfOrNull {
         it.find(html)?.groupValues?.get(1)
     }?.replace("&amp;", "&")
@@ -370,7 +356,6 @@ private fun genericInfo(url: String): LinkInfo {
 
     val html = httpText(url)
         ?: return LinkInfo(url, noteRes = R.string.note_nomedia)
-
     val title = metaValue(html, "og:title")
     val video = metaValue(html, "og:video:secure_url")
         ?: metaValue(html, "og:video:url")
@@ -388,7 +373,6 @@ private fun genericInfo(url: String): LinkInfo {
         val meta = runCatching {
             probeMedia(mediaUrl)
         }.getOrNull()
-
         if (meta != null && meta.mime.startsWith("video/")) {
             return LinkInfo(
                 url = url,
@@ -402,7 +386,6 @@ private fun genericInfo(url: String): LinkInfo {
             )
         }
     }
-
     return LinkInfo(
         url = url,
         title = title,
@@ -422,7 +405,6 @@ private fun socialInfo(url: String, platform: String): LinkInfo {
 
         "TikTok" ->
             "https://www.tiktok.com/oembed?url="
-
         "X" ->
             "https://publish.twitter.com/oembed?url="
 
@@ -443,7 +425,6 @@ private fun socialInfo(url: String, platform: String): LinkInfo {
                     endpoint + URLEncoder.encode(url, "UTF-8")
                 ) ?: "{}"
             )
-
             title = json.optString("title").ifBlank { null }
             author = json.optString("author_name").ifBlank { null }
 
@@ -454,7 +435,6 @@ private fun socialInfo(url: String, platform: String): LinkInfo {
             }
         }
     }
-
     return LinkInfo(
         url = url,
         platform = platform,
@@ -475,7 +455,6 @@ suspend fun directInfo(
 
     var thumbnail: Bitmap? = null
     var duration = 0L
-
     if (meta.mime.startsWith("image/")) {
         thumbnail = runCatching {
             fetchBitmap(url)
@@ -487,7 +466,6 @@ suspend fun directInfo(
 
             runCatching {
                 val retriever = MediaMetadataRetriever()
-
                 try {
                     retriever.setDataSource(
                         url,
@@ -500,7 +478,6 @@ suspend fun directInfo(
                     val dur = retriever.extractMetadata(
                         MediaMetadataRetriever.METADATA_KEY_DURATION
                     )?.toLongOrNull() ?: 0L
-
                     val frame = retriever.getFrameAtTime(
                         1_000_000L,
                         MediaMetadataRetriever.OPTION_CLOSEST_SYNC
@@ -517,7 +494,6 @@ suspend fun directInfo(
         val result = withTimeoutOrNull(10000) {
             task.await()
         }
-
         if (result != null) {
             duration = result.first
             thumbnail = result.second
@@ -558,7 +534,6 @@ suspend fun buildInfo(url: String): LinkInfo {
 
     // Direct video, audio and image URLs.
     val direct = probeMedia(url)
-
     if (direct != null) {
         return directInfo(url, direct).copy(
             platform = platform
