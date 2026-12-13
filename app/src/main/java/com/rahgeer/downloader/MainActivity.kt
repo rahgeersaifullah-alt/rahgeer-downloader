@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
         )
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Updater.cleanup(this)
         setContent { RahgeerApp(vm) { fs -> setFullscreen(fs) } }
         if (savedInstanceState == null) handleIntent(intent)
     }
@@ -82,7 +83,12 @@ fun RahgeerApp(vm: MainVM, onFullscreen: (Boolean) -> Unit) {
     val snack = remember { SnackbarHostState() }
     val msg by vm.msg.collectAsState()
     val shared by vm.sharedUrl.collectAsState()
+    val up by Updater.state.collectAsState()
+    val later by Updater.dismissed.collectAsState()
 
+    LaunchedEffect(permDone) {
+        if (permDone) Updater.check(ctx, false)
+    }
     LaunchedEffect(msg) {
         msg?.let {
             snack.showSnackbar(if (it.arg.isEmpty()) ctx.getString(it.res) else ctx.getString(it.res, it.arg))
@@ -99,6 +105,13 @@ fun RahgeerApp(vm: MainVM, onFullscreen: (Boolean) -> Unit) {
     BackHandler(enabled = fs) { fs = false; onFullscreen(false) }
     BackHandler(enabled = sub != null && !fs) { sub = null }
 
+    val u = up
+    val showUpdate = permDone && !later && when (u) {
+        is UpState.Available, is UpState.Downloading, is UpState.Ready, is UpState.NeedPermission -> true
+        is UpState.Error -> u.info != null
+        else -> false
+    }
+
     RahgeerTheme(dark) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             AppBackground(dark) {
@@ -108,6 +121,8 @@ fun RahgeerApp(vm: MainVM, onFullscreen: (Boolean) -> Unit) {
                             .edit().putBoolean("perm_done", true).apply()
                         permDone = true
                     }
+                } else if (showUpdate) {
+                    UpdateScreen(u) { Updater.dismissed.value = true }
                 } else {
                     Scaffold(
                         containerColor = Color.Transparent,
@@ -152,7 +167,7 @@ fun RahgeerApp(vm: MainVM, onFullscreen: (Boolean) -> Unit) {
                                     0 -> HomeScreen2(vm, onOpen = { sub = it }, onTab = { tab = it })
                                     1 -> DownloadsScreen2(vm) { playUri = it; tab = 2 }
                                     2 -> PlayerScreen(vm, playUri, fs, onPlay = { playUri = it }) { f -> fs = f; onFullscreen(f) }
-                                    else -> SettingsScreen(dark, onOpen = { sub = it })
+                                    else -> SettingsWithUpdate(dark, onOpen = { sub = it })
                                 }
                             }
                             if (sub == null && tab == 0) {
