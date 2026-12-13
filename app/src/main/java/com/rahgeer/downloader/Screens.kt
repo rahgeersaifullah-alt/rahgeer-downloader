@@ -130,7 +130,7 @@ fun ItemCard(item: DownloadItem, vm: MainVM, onPlay: (String) -> Unit, onPreview
                 Column(Modifier.weight(1f)) {
                     Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                     val st = when (item.status) {
-                        "RUNNING" -> stringResource(R.string.st_running, item.progress)
+                        "RUNNING" -> stringResource(R.string.st_running, item.progress) + vm.speedText(item)
                         "COMPLETED" -> stringResource(R.string.st_completed) +
                             if (item.size > 0) " • " + Formatter.formatFileSize(ctx, item.size) else ""
                         "CANCELED" -> stringResource(R.string.st_canceled)
