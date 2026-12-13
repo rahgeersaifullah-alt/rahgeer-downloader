@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="queued">Waiting in queue…</string>
+    <string name="err_corrupt">The downloaded file was incomplete and has been removed.</string>
+    <string name="saved_in">Saved in: %1$s</string>
+    <string name="browser">In-app Browser</string>
+    <string name="browser_hint">Search or enter address</string>
+    <string name="link_copied">Link copied</string>
+    <string name="copy_link">Copy link</string>
+    <string name="share_link">Share link</string>
+    <string name="history_title">Browser history</string>
+    <string name="found_title">Downloadable media found</string>
+    <string name="browser_none">No downloadable media file was detected on this page. Protected or streaming players cannot be downloaded.</string>
+    <string name="browser_platform_note">Downloads are not offered on this platform. Use its official save or offline option.</string>
+    <string name="notif_done">Download complete</string>
+    <string name="notif_failed">Download failed</string>
+    <string name="notif_paused">Paused</string>
+    <string name="ch_progress">Downloads</string>
+    <string name="ch_done">Completed downloads</string>
+    <string name="ch_service">Download service</string>
+    <string name="service_text">%1$d active download(s)</string>
+</resources>
