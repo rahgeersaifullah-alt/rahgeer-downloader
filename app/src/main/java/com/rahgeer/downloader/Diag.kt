@@ -1,5 +1,6 @@
 package com.rahgeer.downloader
 
+import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -148,6 +149,103 @@ suspend fun runSelfTest(ctx: Context, input: String): Boolean {
     return ok
 }
 
+private fun dmState(dm: DownloadManager, id: Long): Pair<Int, Int> {
+    dm.query(DownloadManager.Query().setFilterById(id))?.use {
+        if (it.moveToFirst()) {
+            return it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) to
+                it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+        }
+    }
+    return -1 to 0
+}
+
+/** Runs the same test through RahgeerDownloadEngine (Android DownloadManager) and verifies the file. */
+suspend fun runSystemEngineTest(ctx: Context, input: String): Boolean {
+    val app = ctx.applicationContext
+    AppLog.d("=== SYSTEM ENGINE TEST START (RahgeerDownloadEngine / DownloadManager) ===")
+    AppLog.d("Input: $input")
+    val u = extractUrl(input)
+    AppLog.d("Extracted URL: $u")
+    if (u == null) {
+        AppLog.d("FAIL: no valid link found in the input")
+        return false
+    }
+    val pl = platformOf(u)
+    if (pl != null) {
+        AppLog.d("FAIL: $pl page URL is not a media file, so it is not passed to DownloadManager")
+        return false
+    }
+    val probe = withContext(Dispatchers.IO) { runCatching { probeMedia(u) } }
+    val err = probe.exceptionOrNull()
+    if (err != null) {
+        AppLog.d("FAIL probe: ${err.javaClass.simpleName}: ${err.message}")
+        if (err is HttpErr) AppLog.d("HTTP response code from server: ${err.code}")
+        return false
+    }
+    val meta = probe.getOrNull()
+    if (meta == null) {
+        AppLog.d("FAIL: link is not a direct video, audio or image file")
+        return false
+    }
+    AppLog.d("Probe OK: mime=${meta.mime} size=${meta.size} name=${meta.name}")
+
+    val id = try {
+        withContext(Dispatchers.IO) { RahgeerDownloadEngine.download(app, u, meta.name) }
+    } catch (e: Exception) {
+        AppLog.d("FAIL enqueue: ${e.javaClass.simpleName}: ${e.message}")
+        return false
+    }
+    AppLog.d("DownloadManager id=$id enqueued")
+
+    val dm = app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+    var lastBucket = -1
+    var finished = false
+    val end = System.currentTimeMillis() + 180_000
+    while (System.currentTimeMillis() < end) {
+        val pct = withContext(Dispatchers.IO) { RahgeerDownloadEngine.getProgress(app, id) }
+        if (pct / 10 != lastBucket) {
+            lastBucket = pct / 10
+            AppLog.d("Progress: $pct%")
+        }
+        if (withContext(Dispatchers.IO) { RahgeerDownloadEngine.isCompleted(app, id) }) {
+            finished = true
+            break
+        }
+        val (st, reason) = withContext(Dispatchers.IO) { dmState(dm, id) }
+        if (st == DownloadManager.STATUS_FAILED) {
+            AppLog.d("FAIL: DownloadManager status=FAILED reason=$reason")
+            return false
+        }
+        delay(500)
+    }
+    if (!finished) {
+        AppLog.d("FAIL: not completed within 3 minutes")
+        return false
+    }
+
+    val uri = dm.getUriForDownloadedFile(id)
+    if (uri == null) {
+        AppLog.d("FAIL: DownloadManager gave no file location")
+        return false
+    }
+    AppLog.d("Saved at: $uri")
+    val ok = withContext(Dispatchers.IO) { verifyFile(app, uri, meta) }
+    if (ok) {
+        val size = runCatching {
+            app.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+        }.getOrNull() ?: meta.size
+        AppDb.get(app).dao().insert(
+            DownloadItem(
+                title = meta.name, url = u, mime = meta.mime, status = "COMPLETED",
+                progress = 100, uri = uri.toString(), size = size
+            )
+        )
+        AppLog.d("Added to the Downloads screen")
+    }
+    AppLog.d(if (ok) "=== PASS: file saved and playable ===" else "=== FAIL: verification failed ===")
+    return ok
+}
+
 @Composable
 fun DiagScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -184,6 +282,19 @@ fun DiagScreen(onBack: () -> Unit) {
                         }
                     }
                 ) { Text(if (running) "Running…" else "Run download test") }
+                Button(
+                    enabled = !running,
+                    onClick = {
+                        running = true
+                        scope.launch {
+                            runCatching { runSystemEngineTest(ctx, url) }
+                                .onFailure { AppLog.d("FAIL: unexpected ${it.javaClass.simpleName}: ${it.message}") }
+                            running = false
+                        }
+                    }
+                ) { Text("System engine test") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("RAHGEER log", lines.joinToString("\n")))
