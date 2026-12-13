@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_title">نیا اپ ڈیٹ دستیاب ہے</string>
+    <string name="upd_versions">موجودہ: %1$s (بلڈ %2$d)\nنیا: بلڈ %3$d</string>
+    <string name="upd_now">ابھی اپ ڈیٹ کریں</string>
+    <string name="upd_later">بعد میں</string>
+    <string name="upd_downloading">اپ ڈیٹ ڈاؤن لوڈ ہو رہا ہے…</string>
+    <string name="upd_install">اپ ڈیٹ انسٹال کریں</string>
+    <string name="upd_installing">اپ ڈیٹ ڈاؤن لوڈ ہو گیا۔ اینڈرائیڈ انسٹال کی تصدیق مانگے گا۔ ختم ہونے پر اوپن دبائیں، یا نوٹیفکیشن پر ٹیپ کر کے ایپ کھولیں۔</string>
+    <string name="upd_perm">اپ ڈیٹ انسٹال کرنے کے لیے اینڈرائیڈ سیٹنگز میں RAHGEER DOWNLOADER کو ایپس انسٹال کرنے کی اجازت دیں، پھر واپس آئیں۔ اپ ڈیٹ خود جاری ہو جائے گا۔</string>
+    <string name="upd_perm_btn">سیٹنگز کھولیں</string>
+    <string name="upd_err_download">اپ ڈیٹ ڈاؤن لوڈ ناکام: %1$s</string>
+    <string name="upd_err_corrupt">ڈاؤن لوڈ شدہ اپ ڈیٹ درست نہیں تھا اور ہٹا دیا گیا۔</string>
+    <string name="upd_err_signature">یہ اپ ڈیٹ مختلف چابی سے سائن ہے، اس لیے اینڈرائیڈ اسے اس ایپ پر انسٹال نہیں کرے گا۔ ایپ ایک بار ان انسٹال کر کے ڈاؤن لوڈ پیج سے تازہ ورژن انسٹال کریں۔ اس کے بعد اپ ڈیٹ ایپ کے اندر سے چلیں گے۔</string>
+    <string name="upd_err_network">اپ ڈیٹ چیک نہیں ہو سکا۔ انٹرنیٹ چیک کریں۔</string>
+    <string name="upd_page">ڈاؤن لوڈ پیج کھولیں</string>
+    <string name="upd_version">ورژن %1$s (بلڈ %2$d)</string>
+    <string name="check_updates">اپ ڈیٹ چیک کریں</string>
+    <string name="upd_checking">اپ ڈیٹ چیک ہو رہا ہے…</string>
+    <string name="upd_uptodate">آپ کے پاس تازہ ترین ورژن ہے۔</string>
+    <string name="upd_available_short">نیا اپ ڈیٹ دستیاب ہے</string>
+    <string name="upd_done_title">RAHGEER DOWNLOADER اپ ڈیٹ ہو گیا</string>
+    <string name="upd_done_text">ایپ کھولنے کے لیے ٹیپ کریں۔</string>
+</resources>
