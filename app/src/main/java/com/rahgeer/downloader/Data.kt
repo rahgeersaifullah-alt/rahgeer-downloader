@@ -15,7 +15,7 @@ data class DownloadItem(
     val title: String,
     val url: String,
     val mime: String,
-    val status: String,          // RUNNING, COMPLETED, FAILED, CANCELED
+    val status: String,          // QUEUED, RUNNING, PAUSED, COMPLETED, FAILED, CANCELED
     val progress: Int = 0,
     val uri: String? = null,
     val size: Long = 0,
@@ -61,15 +61,30 @@ object Prefs {
     fun setTree(c: Context, v: String) = sp(c).edit().putString("tree", v).apply()
 }
 
-/** Saves a stream into Downloads/RAHGEER using scoped storage (MediaStore). */
+/** Saves a stream into the matching MediaStore folder (Movies / Pictures / Music / Download, under RAHGEER). */
 fun saveToDownloads(ctx: Context, input: InputStream, name: String, mime: String): Uri? {
+    val (collection, rel) = Storage.target(name, mime)
     val values = ContentValues().apply {
-        put(MediaStore.Downloads.DISPLAY_NAME, name)
-        put(MediaStore.Downloads.MIME_TYPE, mime)
-        put(MediaStore.Downloads.RELATIVE_PATH, "Download/RAHGEER")
+        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+        put(MediaStore.MediaColumns.MIME_TYPE, mime)
+        put(MediaStore.MediaColumns.RELATIVE_PATH, rel)
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
     val resolver = ctx.contentResolver
-    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
-    resolver.openOutputStream(uri)?.use { input.copyTo(it) } ?: return null
-    return uri
+    val uri = resolver.insert(collection, values) ?: return null
+    return try {
+        val out = resolver.openOutputStream(uri, "wt")
+        if (out == null) {
+            resolver.delete(uri, null, null)
+            null
+        } else {
+            out.use { input.copyTo(it) }
+            val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            resolver.update(uri, done, null, null)
+            uri
+        }
+    } catch (e: Exception) {
+        resolver.delete(uri, null, null)
+        null
+    }
 }
