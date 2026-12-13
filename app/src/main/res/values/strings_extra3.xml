@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perm_title">Welcome to RAHGEER DOWNLOADER</string>
+    <string name="perm_intro">Here is what the app needs and why. Only notifications need a permission pop-up.</string>
+    <string name="perm_internet_t">Internet</string>
+    <string name="perm_internet_d">Needed to check and download links. Android grants it automatically, so there is no pop-up.</string>
+    <string name="perm_notif_t">Notifications</string>
+    <string name="perm_notif_d">Shows live download progress, speed and completion in the notification panel.</string>
+    <string name="perm_allow">Allow notifications</string>
+    <string name="perm_denied_help">Notifications are blocked. Downloads still work, but progress will not show in the notification panel. You can enable them in Android Settings.</string>
+    <string name="perm_settings">Open Settings</string>
+    <string name="perm_storage_t">Storage</string>
+    <string name="perm_storage_d">No permission needed. Files are saved through Android MediaStore into Movies, Pictures and Music (RAHGEER). For WhatsApp statuses you choose the folder yourself.</string>
+    <string name="perm_fgs_t">Background downloads</string>
+    <string name="perm_fgs_d">Downloads run in a foreground service with a visible notification so Android does not stop them. No pop-up is needed.</string>
+    <string name="perm_granted">Granted</string>
+    <string name="perm_continue">Continue</string>
+    <string name="err_empty">Paste or type a link first.</string>
+    <string name="err_notlink">This does not look like a web link. Paste a full link, for example https://example.com/video.mp4</string>
+</resources>
