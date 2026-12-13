@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perm_title">RAHGEER DOWNLOADER میں خوش آمدید</string>
+    <string name="perm_intro">ایپ کو کیا چاہیے اور کیوں، یہ نیچے ہے۔ صرف نوٹیفکیشن کے لیے اجازت کا پاپ اپ آتا ہے۔</string>
+    <string name="perm_internet_t">انٹرنیٹ</string>
+    <string name="perm_internet_d">لنکس چیک کرنے اور ڈاؤن لوڈ کے لیے ضروری ہے۔ اینڈرائیڈ خود دے دیتا ہے، پاپ اپ نہیں آتا۔</string>
+    <string name="perm_notif_t">نوٹیفکیشنز</string>
+    <string name="perm_notif_d">نوٹیفکیشن پینل میں ڈاؤن لوڈ کی پیش رفت، رفتار اور مکمل ہونے کی اطلاع دکھاتا ہے۔</string>
+    <string name="perm_allow">نوٹیفکیشن کی اجازت دیں</string>
+    <string name="perm_denied_help">نوٹیفکیشن بند ہیں۔ ڈاؤن لوڈ پھر بھی چلتے ہیں، مگر پیش رفت نوٹیفکیشن پینل میں نہیں دکھے گی۔ آپ اینڈرائیڈ سیٹنگز میں انہیں چالو کر سکتے ہیں۔</string>
+    <string name="perm_settings">سیٹنگز کھولیں</string>
+    <string name="perm_storage_t">اسٹوریج</string>
+    <string name="perm_storage_d">کسی اجازت کی ضرورت نہیں۔ فائلیں اینڈرائیڈ میڈیا اسٹور کے ذریعے Movies، Pictures اور Music (RAHGEER) میں محفوظ ہوتی ہیں۔ واٹس ایپ اسٹیٹس کے لیے فولڈر آپ خود چنتے ہیں۔</string>
+    <string name="perm_fgs_t">بیک گراؤنڈ ڈاؤن لوڈ</string>
+    <string name="perm_fgs_d">ڈاؤن لوڈ فور گراؤنڈ سروس میں نظر آنے والے نوٹیفکیشن کے ساتھ چلتے ہیں تاکہ اینڈرائیڈ انہیں بند نہ کرے۔ پاپ اپ کی ضرورت نہیں۔</string>
+    <string name="perm_granted">اجازت مل گئی</string>
+    <string name="perm_continue">آگے بڑھیں</string>
+    <string name="err_empty">پہلے لنک پیسٹ کریں یا لکھیں۔</string>
+    <string name="err_notlink">یہ ویب لنک نہیں لگتا۔ پورا لنک پیسٹ کریں، مثلاً https://example.com/video.mp4</string>
+</resources>
