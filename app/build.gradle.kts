@@ -4,6 +4,8 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
+
 android {
     namespace = "com.rahgeer.downloader"
     compileSdk = 34
@@ -11,10 +13,28 @@ android {
         applicationId = "com.rahgeer.downloader"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs {
+        create("rahgeer") {
+            val ks = file("rahgeer.jks")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = "rahgeer123"
+                keyAlias = "rahgeer"
+                keyPassword = "rahgeer123"
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (file("rahgeer.jks").exists()) {
+                signingConfig = signingConfigs.getByName("rahgeer")
+            }
+        }
+        release { isMinifyEnabled = false }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
